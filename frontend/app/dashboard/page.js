@@ -3,7 +3,7 @@
 import { getSocket } from '@/lib/socket'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const AVATARS = ['/1.png', '/2.png', '/3.png', '/4.png', '/5.png', '/6.png', '/g.png']
 
@@ -15,6 +15,9 @@ export default function Dashboard() {
   const [rounds, setRounds] = useState(3)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [slowBackend, setSlowBackend] = useState(false)
+  const [refreshIn, setRefreshIn] = useState(60)
+  const slowTimerRef = useRef(null)
 
   useEffect(() => {
     const raw = localStorage.getItem('sat_Draw_User')
@@ -23,15 +26,46 @@ export default function Dashboard() {
       return
     }
     const loadUser = window.setTimeout(() => setUser(JSON.parse(raw)), 0)
-    return () => window.clearTimeout(loadUser)
+    return () => {
+      window.clearTimeout(loadUser)
+      window.clearTimeout(slowTimerRef.current)
+    }
   }, [router])
 
+  useEffect(() => {
+    if (!slowBackend) return
+    const resetTimer = window.setTimeout(() => setRefreshIn(60), 0)
+    const interval = window.setInterval(() => {
+      setRefreshIn((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(interval)
+          window.location.reload()
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+    return () => {
+      window.clearTimeout(resetTimer)
+      window.clearInterval(interval)
+    }
+  }, [slowBackend])
+
   const goToRoom = (socket) => {
+    window.clearTimeout(slowTimerRef.current)
+    slowTimerRef.current = window.setTimeout(
+      () => setSlowBackend(true),
+      socket.connected ? 1500 : 300
+    )
     const onRoomUpdate = (room) => {
+      window.clearTimeout(slowTimerRef.current)
+      setSlowBackend(false)
       socket.off('error', onError)
       router.push(`/room/${room.roomId}`)
     }
     const onError = (message) => {
+      window.clearTimeout(slowTimerRef.current)
+      setSlowBackend(false)
       socket.off('room_update', onRoomUpdate)
       setIsSubmitting(false)
       setError(message?.message || 'Something went wrong. Try again.')
@@ -129,6 +163,13 @@ export default function Dashboard() {
                 <button onClick={handleJoin} disabled={isSubmitting} className="rounded-xl border-2 border-black bg-yellow-400 px-5 py-3 text-black shadow-[3px_3px_0_#171717] active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none">{isSubmitting ? 'Joining...' : 'Join the fun →'}</button>
               </div>
             </div>}
+
+            {mode === 'create' && slowBackend && (
+              <div role="status" className="mt-4 rounded-xl border-2 border-black bg-blue-700 px-4 py-3 text-sm text-yellow-300 shadow">
+                <p>we cant afford a server reling on free one so it can be delay your fun by 60sec 😢🥀</p>
+                <p className="mt-1 font-bold text-white">Auto refreshing in {refreshIn}s...</p>
+              </div>
+            )}
 
             {error && <p role="alert" className="mt-4 rounded-xl bg-red-500 px-4 py-3 text-white">{error}</p>}
           </div>
