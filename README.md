@@ -6,6 +6,12 @@ Inspired by Skribbl.io, built to understand what actually goes into real-time mu
 
 ---
 
+## Screenshot
+
+![Sat-Draw live gameplay](./docs/screenshot.png)
+
+---
+
 ## Features
 
 - **Room-code multiplayer** — create a room, get a shareable 5-character code, friends join instantly
@@ -57,40 +63,41 @@ The app is split into two independent services:
 ## Project Structure
 
 ```
-scribble/
+sat-draw/
 ├── backend/
 │   ├── game/
 │   │   ├── generateRoom.js     # unique room code generator
 │   │   ├── generateWord.js     # random word picker
-│   │   ├── room.js             # shared in-memory room state + constants
+│   │   ├── room.js             # shared in-memory room state, constants & serializeRoom helper
 │   │   └── words.js            # word bank
 │   ├── handlers/
 │   │   └── gameHandler.js      # core game loop: startRound, endRound, nextTurn, disconnect handling
-│   ├── server.js                # Express + Socket.IO entry point, all socket event listeners
+│   ├── server.js               # Express + Socket.IO entry point, all socket event listeners
 │   └── package.json
 │
 └── frontend/
     ├── app/
     │   ├── dashboard/
-    │   │   └── page.js          # create/join room UI
+    │   │   └── page.js         # create/join room UI
     │   ├── room/[roomId]/
-    │   │   └── page.js          # single dynamic route — renders lobby/canvas/results based on room status
+    │   │   └── page.js         # single dynamic route — renders lobby/canvas/results based on room status
     │   ├── layout.js
-    │   └── page.js               # landing / guest login
+    │   └── page.js             # landing / guest login
     ├── components/
-    │   ├── canvas.js             # main game screen (drawing + chat + scoreboard)
-    │   ├── drawcanvas.js         # the actual <canvas> drawing logic
-    │   ├── lobby.js              # pre-game lobby UI
-    │   ├── endRound.js           # round-end recap screen
-    │   ├── endGame.js            # final leaderboard screen
-    │   ├── create.js             # create-room form
-    │   └── join.js               # join-room form
+    │   ├── canvas.js           # main game screen (drawing + chat + scoreboard)
+    │   ├── drawcanvas.js       # the actual <canvas> drawing logic & artist toolbar
+    │   ├── lobby.js            # pre-game lobby UI
+    │   ├── endRound.js         # round-end recap screen
+    │   ├── endGame.js          # final leaderboard screen
+    │   ├── create.js           # create-room form
+    │   ├── join.js             # join-room form
+    │   └── footer.js           # shared footer
     ├── hooks/
-    │   └── useRoom.js            # shared hook: subscribes to live room state for any page
+    │   └── useRoom.js          # shared hook: subscribes to live room state for any page
     ├── lib/
-    │   ├── socket.js             # Socket.IO client singleton (persists across route changes)
-    │   └── avatar.js             # avatar list + selection helpers
-    └── public/                   # static avatar images
+    │   ├── socket.js           # Socket.IO client singleton (persists across route changes)
+    │   └── avatar.js           # avatar list + selection helpers
+    └── public/                 # static avatar images
 ```
 
 ---
@@ -104,7 +111,7 @@ scribble/
 ### 1. Clone the repo
 ```bash
 git clone https://github.com/satya-no17/sat-draw
-cd scribble
+cd sat-draw
 ```
 
 ### 2. Backend setup
@@ -153,6 +160,7 @@ Visit **http://localhost:3000** — open it in a couple of browser tabs to test 
 | `join_room` | `{ roomId, name, avatar }` | Joins an existing room (lobby-only) |
 | `start_game` | `{ roomId }` | Host-only — begins the game |
 | `draw` | `{ roomId, from, to, color, size }` | Streams a stroke segment |
+| `draw_end` | `{ roomId }` | Signals the end of the current stroke |
 | `clear_canvas` | `{ roomId }` | Drawer clears the canvas |
 | `send_guess` | `{ roomId, message }` | Submits a guess |
 | `leave_room` | `{ roomId }` | Explicit room exit |
@@ -162,9 +170,9 @@ Visit **http://localhost:3000** — open it in a couple of browser tabs to test 
 
 | Event | Payload | Description |
 |---|---|---|
-| `room_update` | full room object | Broadcast whenever room state changes (join, start, round transitions, scores) |
+| `room_update` | sanitized room object | Broadcast whenever room state changes (timers stripped; `currentWord` hidden from guessers) |
 | `round_start` | `{ drawerId, maskedWord, timeLimit, word? }` | New turn begins (`word` sent only to the drawer) |
-| `draw` / `clear_canvas` | stroke data | Relayed to everyone else in the room |
+| `draw` / `draw_end` / `clear_canvas` | stroke data | Relayed to everyone else in the room |
 | `new_guess` | `{ playerId, message, correct }` | Chat feed entry |
 | `correct_guess` | `{ playerId, points }` | Awarded when a guess is right |
 | `round_end` | `{ word, scores }` | Reveals the word and updated scores |
