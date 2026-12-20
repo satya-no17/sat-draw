@@ -5,7 +5,7 @@ import { Server } from "socket.io";
 import words from "./game/words.js";
 import { generateRoomCode } from "./game/generateRoom.js";
 import { endRound, handlePlayerLeave, startRound } from "./handlers/gameHandler.js";
-import { rooms, ROUND_TIME } from "./game/room.js";
+import { rooms, ROUND_TIME, serializeRoom } from "./game/room.js";
 const app = e()
 
 const server = createServer(app)
@@ -43,7 +43,7 @@ io.on('connection', (socket) => {
         }
         socket.join(roomId)
         socket.data.roomId = roomId;
-        socket.emit('room_update', rooms[roomId])
+        socket.emit('room_update', serializeRoom(rooms[roomId]))
     });
 
 
@@ -57,7 +57,7 @@ io.on('connection', (socket) => {
         room.players.push({ id: socket.id, name: data.name, avatar: data.avatar, score: 0, isDrawing: false, hasGuessedCorrect: false })
         socket.join(roomId)
         socket.data.roomId = roomId;
-        io.to(roomId).emit('room_update', room)
+        io.to(roomId).emit('room_update', serializeRoom(room))
     });
     socket.on("start_game", (data) => {
 
@@ -140,11 +140,8 @@ io.on('connection', (socket) => {
         const room = rooms[roomId];
         if (!room) return socket.emit('error', { message: "no room" });
         const drawerId = room.players[room.currentDrawerIndex]?.id;
-        if (socket.id === drawerId || room.status !== 'playing') {
-            socket.emit('room_update', room);
-        } else {
-            socket.emit('room_update', { ...room, currentWord: undefined });
-        }
+        const includeWord = socket.id === drawerId || room.status !== 'playing';
+        socket.emit('room_update', serializeRoom(room, includeWord));
     })
     socket.on("disconnect", () => {
         console.log('user disconnected:', socket.id);
@@ -157,7 +154,7 @@ io.on('connection', (socket) => {
 })
 
 server.listen(PORT, () => {
-    console.log(`Maa ka bhosda aaag aaag server garam h \nbtw running on http://localhost:${PORT}`)
+    console.log(`server working \nrunning on http://localhost:${PORT}`)
 })
 
 

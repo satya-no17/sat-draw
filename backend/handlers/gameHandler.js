@@ -1,5 +1,5 @@
 import words from "../game/words.js";
-import { rooms, ROUND_TIME } from "../game/room.js";
+import { rooms, ROUND_TIME, serializeRoom } from "../game/room.js";
 import { generateWord } from './../game/generateWord.js';
 
 
@@ -22,7 +22,7 @@ export function endRound(io, room, roomId) {
                 .map(p => ({ id: p.id, name: p.name, score: p.score, avatar: p.avatar }))
                 .sort((a, b) => b.score - a.score)
         })
-        io.to(roomId).emit('room_update', room)
+        io.to(roomId).emit('room_update', serializeRoom(room))
         return
     }
 
@@ -32,7 +32,7 @@ export function endRound(io, room, roomId) {
         scores: room.players.map(p => ({ id: p.id, name: p.name, score: p.score, avatar: p.avatar }))
     })
     console.log('data send')
-    io.to(roomId).emit('room_update', room);
+    io.to(roomId).emit('room_update', serializeRoom(room));
     room.nextTurnTimer = setTimeout(() => {
         nextTurn(io, room, roomId)
         console.log('next started')
@@ -49,7 +49,7 @@ export function nextTurn(io, room, roomId) {
                 .map(p => ({ id: p.id, name: p.name, score: p.score, avatar: p.avatar }))
                 .sort((a, b) => b.score - a.score)
         })
-        io.to(roomId).emit('room_update', room)
+        io.to(roomId).emit('room_update', serializeRoom(room))
         return
     }
 
@@ -73,7 +73,7 @@ export function nextTurn(io, room, roomId) {
                 map(p => ({ id: p.id, name: p.name, score: p.score,avatar:p.avatar }))
                 .sort((a, b) => b.score - a.score)
         })
-        io.to(roomId).emit('room_update', room)
+        io.to(roomId).emit('room_update', serializeRoom(room))
         return
     }
 
@@ -89,7 +89,7 @@ export function startRound(io, room, roomId) {
                 .map(p => ({ id: p.id, name: p.name, score: p.score, avatar: p.avatar }))
                 .sort((a, b) => b.score - a.score)
         })
-        io.to(roomId).emit('room_update', room)
+        io.to(roomId).emit('room_update', serializeRoom(room))
         return
     }
 
@@ -111,11 +111,7 @@ export function startRound(io, room, roomId) {
         });
     });
     room.players.forEach(player => {
-        if (player.id === drawerId) {
-            io.to(player.id).emit('room_update', room);
-        } else {
-            io.to(player.id).emit('room_update', { ...room, currentWord: undefined });
-        }
+        io.to(player.id).emit('room_update', serializeRoom(room, player.id === drawerId));
     });
     console.log('gameee  started')
 
@@ -178,7 +174,7 @@ export function handlePlayerLeave(io, socket, roomId) {
             .sort((a, b) => b.score - a.score);
 
         io.to(roomId).emit('game_end', { finalScores });
-        io.to(roomId).emit('room_update', room);
+        io.to(roomId).emit('room_update', serializeRoom(room));
         return;
     }
 
@@ -187,7 +183,13 @@ export function handlePlayerLeave(io, socket, roomId) {
         endRound(io, room, roomId);
     } else {
         console.log('bug99')
-        io.to(roomId).emit('room_update', room);
+        const drawerId = room.players[room.currentDrawerIndex]?.id;
+        room.players.forEach(player => {
+            io.to(player.id).emit(
+                'room_update',
+                serializeRoom(room, player.id === drawerId || room.status !== 'playing')
+            );
+        });
     }
     console.log('baigan')
 
