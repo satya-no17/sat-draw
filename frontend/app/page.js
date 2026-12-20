@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 export default function Home() {
   const router = useRouter()
   const [name, setName] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
     if (localStorage.getItem('sat_Draw_User')) router.replace('/dashboard')
@@ -15,9 +16,11 @@ export default function Home() {
 
   const handleGuest = (event) => {
     event.preventDefault()
+    if (isSubmitting) return
     const trimmedName = name.trim()
     if (!trimmedName) return
 
+    setIsSubmitting(true)
     localStorage.setItem('sat_Draw_User', JSON.stringify({
       id: crypto.randomUUID(),
       name: trimmedName,
@@ -27,14 +30,14 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen overflow-hidden bg-blue-800 px-4 py-6 text-white sm:px-8">
-      <div className="mx-auto flex min-h-[calc(100vh-3rem)] max-w-6xl flex-col">
-        <header className="flex items-center justify-between border-b-2 border-blue-600 pb-4">
+    <main className="flex flex-1 flex-col overflow-hidden bg-blue-800 px-4 py-4 text-white sm:px-8">
+      <div className="mx-auto flex w-full flex-1 max-w-6xl flex-col">
+        <header className="flex items-center justify-between border-b-2 border-blue-600 pb-3">
           <p className="text-2xl font-bold tracking-wide sm:text-3xl">Sat-Draw</p>
           <p className="rounded-full bg-yellow-400 px-3 py-1 text-xs text-black shadow">multiplayer doodle party</p>
         </header>
 
-        <section className="flex flex-1 flex-col items-center justify-center gap-8 py-10 lg:flex-row lg:gap-16">
+        <section className="flex flex-1 flex-col items-center justify-center gap-6 py-4 lg:flex-row lg:gap-16">
           <div className="max-w-xl text-center lg:text-left">
             <p className="mb-3 inline-block -rotate-2 rounded bg-red-500 px-3 py-1 text-sm text-white shadow">Draw fast. Guess faster.</p>
             <h1 className="text-5xl leading-none sm:text-7xl">Turn your scribbles into a win.</h1>
@@ -61,7 +64,7 @@ export default function Home() {
             <form onSubmit={handleGuest} className="space-y-3">
               <label htmlFor="player-name" className="text-sm">Your drawing name</label>
               <input id="player-name" className="w-full rounded-xl border-2 border-black bg-white px-4 py-3 text-lg outline-none placeholder:text-gray-400 focus:ring-4 focus:ring-red-500/50" placeholder="e.g. Picasso Potato" value={name} onChange={(event) => setName(event.target.value)} maxLength={20} autoFocus />
-              <button type="submit" className="w-full rounded-xl border-2 border-black bg-red-500 px-4 py-3 text-xl text-white shadow-[4px_4px_0_#171717] transition hover:-translate-y-0.5 active:translate-y-0 active:shadow-none">Enter the doodle zone →</button>
+              <button type="submit" disabled={isSubmitting || !name.trim()} className="w-full rounded-xl border-2 border-black bg-red-500 px-4 py-3 text-xl text-white shadow-[4px_4px_0_#171717] transition hover:-translate-y-0.5 active:translate-y-0 active:shadow-none disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none">Enter the doodle zone →</button>
             </form>
             <p className="mt-5 text-center text-sm">No account, no setup—just bring a name and your wildest sketches.</p>
           </div>

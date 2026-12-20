@@ -30,11 +30,12 @@ export default function RootLayout({ children }) {
       className={`${geistSans.variable} ${geistMono.variable}  ${schoolbell.variable}  h-full antialiased`}
     >
 
-      <body className="min-h-full flex flex-col bg-blue-800">
-        
-        {children}
+      <body className="min-h-screen flex flex-col bg-blue-800">
+        <div className="flex flex-1 flex-col">
+          {children}
+        </div>
         <Footer />
-        </body>
+      </body>
     </html>
   );
 }

@@ -14,6 +14,7 @@ export default function Dashboard() {
   const [roomId, setRoomId] = useState('')
   const [rounds, setRounds] = useState(3)
   const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
     const raw = localStorage.getItem('sat_Draw_User')
@@ -26,24 +27,36 @@ export default function Dashboard() {
   }, [router])
 
   const goToRoom = (socket) => {
-    socket.once('room_update', (room) => router.push(`/room/${room.roomId}`))
-    socket.once('error', (message) => setError(message?.message || 'Something went wrong. Try again.'))
+    const onRoomUpdate = (room) => {
+      socket.off('error', onError)
+      router.push(`/room/${room.roomId}`)
+    }
+    const onError = (message) => {
+      socket.off('room_update', onRoomUpdate)
+      setIsSubmitting(false)
+      setError(message?.message || 'Something went wrong. Try again.')
+    }
+    socket.once('room_update', onRoomUpdate)
+    socket.once('error', onError)
   }
 
   const handleCreate = () => {
-    if (!user) return
+    if (!user || isSubmitting) return
     setError('')
+    setIsSubmitting(true)
     const socket = getSocket()
     goToRoom(socket)
     socket.emit('create_room', { name: user.name, avatar: user.avatar, totalRounds: Math.max(1, Math.min(10, Number(rounds) || 3)) })
   }
 
   const handleJoin = () => {
-    if (!user || !roomId.trim()) {
+    if (!user || isSubmitting) return
+    if (!roomId.trim()) {
       setError('Enter the five-character room code first.')
       return
     }
     setError('')
+    setIsSubmitting(true)
     const socket = getSocket()
     goToRoom(socket)
     socket.emit('join_room', { name: user.name, avatar: user.avatar, roomId: roomId.trim().toUpperCase() })
@@ -56,6 +69,8 @@ export default function Dashboard() {
   }
 
   const signOut = () => {
+    if (isSubmitting) return
+    setIsSubmitting(true)
     localStorage.removeItem('sat_Draw_User')
     router.push('/')
   }
@@ -63,14 +78,14 @@ export default function Dashboard() {
   if (!user) return null
 
   return (
-    <main className="min-h-screen bg-blue-800 px-4 py-6 text-white sm:px-8">
+    <main className="flex-1 bg-blue-800 px-4 py-5 text-white sm:px-8">
       <div className="mx-auto max-w-6xl">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-blue-600 pb-5">
           <div>
             <p className="text-3xl font-bold sm:text-4xl">Sat-Draw</p>
             <p className="text-blue-200">Your launchpad for a proper scribble showdown.</p>
           </div>
-          <button onClick={signOut} className="rounded-full border border-blue-300 px-4 py-2 text-sm transition hover:bg-blue-700">Not {user.name}? Start over</button>
+          <button onClick={signOut} disabled={isSubmitting} className="rounded-full border border-blue-300 px-4 py-2 text-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">Not {user.name}? Start over</button>
         </header>
 
         <section className="mt-7 grid gap-6 lg:grid-cols-[1.1fr_.9fr]">
@@ -86,12 +101,12 @@ export default function Dashboard() {
             </div>
 
             <div className="mt-7 grid gap-3 sm:grid-cols-2">
-              <button onClick={() => { setMode('create'); setError('') }} className={`rounded-2xl border-2 border-black p-5 text-left shadow transition hover:-translate-y-1 ${mode === 'create' ? 'bg-green-500' : 'bg-white'}`}>
+              <button onClick={() => { setMode('create'); setError('') }} disabled={isSubmitting} className={`rounded-2xl border-2 border-black p-5 text-left shadow transition hover:-translate-y-1 disabled:cursor-not-allowed disabled:opacity-60 ${mode === 'create' ? 'bg-green-500' : 'bg-white'}`}>
                 <span className="text-3xl">✦</span>
                 <span className="mt-2 block text-2xl">Create a room</span>
                 <span className="block text-sm">Choose the rounds. You&apos;re the host.</span>
               </button>
-              <button onClick={() => { setMode('join'); setError('') }} className={`rounded-2xl border-2 border-black p-5 text-left shadow transition hover:-translate-y-1 ${mode === 'join' ? 'bg-purple-500 text-white' : 'bg-white'}`}>
+              <button onClick={() => { setMode('join'); setError('') }} disabled={isSubmitting} className={`rounded-2xl border-2 border-black p-5 text-left shadow transition hover:-translate-y-1 disabled:cursor-not-allowed disabled:opacity-60 ${mode === 'join' ? 'bg-purple-500 text-white' : 'bg-white'}`}>
                 <span className="text-3xl">⌁</span>
                 <span className="mt-2 block text-2xl">Join a room</span>
                 <span className="block text-sm">Got a code? Your friends are waiting.</span>
@@ -103,7 +118,7 @@ export default function Dashboard() {
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <input id="rounds" type="number" min="1" max="10" value={rounds} onChange={(event) => setRounds(event.target.value)} className="w-24 rounded-lg border-2 border-black bg-white p-3 text-center text-xl" />
                 <span>Each turn gets 90 seconds.</span>
-                <button onClick={handleCreate} className="ml-auto rounded-xl border-2 border-black bg-red-500 px-5 py-3 text-white shadow-[3px_3px_0_#171717] active:translate-y-0.5 active:shadow-none">Make my room →</button>
+                <button onClick={handleCreate} disabled={isSubmitting} className="ml-auto rounded-xl border-2 border-black bg-red-500 px-5 py-3 text-white shadow-[3px_3px_0_#171717] active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none">{isSubmitting ? 'Creating...' : 'Make my room →'}</button>
               </div>
             </div>}
 
@@ -111,7 +126,7 @@ export default function Dashboard() {
               <label htmlFor="room-code" className="text-xl">Room code</label>
               <div className="mt-3 flex flex-wrap gap-3">
                 <input id="room-code" placeholder="ABCDE" value={roomId} onChange={(event) => setRoomId(event.target.value.toUpperCase())} maxLength={5} className="min-w-0 flex-1 rounded-lg border-2 border-black bg-white p-3 text-center text-xl tracking-[0.35em] text-black placeholder:tracking-normal" />
-                <button onClick={handleJoin} className="rounded-xl border-2 border-black bg-yellow-400 px-5 py-3 text-black shadow-[3px_3px_0_#171717] active:translate-y-0.5 active:shadow-none">Join the fun →</button>
+                <button onClick={handleJoin} disabled={isSubmitting} className="rounded-xl border-2 border-black bg-yellow-400 px-5 py-3 text-black shadow-[3px_3px_0_#171717] active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none">{isSubmitting ? 'Joining...' : 'Join the fun →'}</button>
               </div>
             </div>}
 

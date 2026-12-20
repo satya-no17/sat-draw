@@ -2,7 +2,7 @@ import React from 'react'
 
 const Footer = () => {
   return (
-    <footer className="mt-auto border-t-2 border-blue-600 bg-blue-800 px-4 py-4 text-sm text-blue-200 sm:px-8">
+    <footer className="mt-auto border-t-2 border-blue-600 bg-blue-800 px-4 py-2.5 text-sm text-blue-200 sm:px-8">
       <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-2 text-center sm:grid-cols-3 sm:text-left">
         <p>✦ Draw • Guess • Win</p>
         <p className="order-first text-center text-base text-white sm:order-none">

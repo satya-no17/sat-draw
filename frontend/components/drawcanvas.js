@@ -234,7 +234,7 @@ const Drawcanvas = ({ room }) => {
     }, [])
 
     return (
-        <div className="flex h-full w-full flex-col items-center gap-3">
+        <div className="flex h-full w-full flex-col items-center gap-2">
             {/* Live Canvas Banner */}
             <div className="flex w-full items-center justify-between gap-2 rounded-xl border-2 border-black bg-yellow-400 px-4 py-2 text-black shadow">
                 <p className="text-sm font-bold sm:text-base">
@@ -267,7 +267,7 @@ const Drawcanvas = ({ room }) => {
 
             {/* Drawer Studio Controls */}
             {isDrawer && (
-                <div className="flex w-full flex-col gap-3 rounded-2xl border-2 border-black bg-blue-800 p-3.5 text-white shadow-xl">
+                <div className="flex w-full flex-col gap-2 rounded-2xl border-2 border-black bg-blue-800 p-2.5 text-white shadow-xl">
                     {/* Top Row: Tools, Brush Sizes, Clear */}
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         {/* Tool Toggle: Pen / Eraser */}
@@ -332,7 +332,7 @@ const Drawcanvas = ({ room }) => {
                     </div>
 
                     {/* Bottom Row: Color Swatches & Custom Picker */}
-                    <div className="flex flex-wrap items-center justify-center gap-2 border-t-2 border-blue-700 pt-3 sm:justify-start">
+                    <div className="flex flex-wrap items-center justify-center gap-2 border-t-2 border-blue-700 pt-2 sm:justify-start">
                         <span className="hidden text-xs font-bold text-yellow-300 sm:inline">Colors:</span>
                         {PALETTE.map((p) => {
                             const isSelected = tool === 'pen' && color.toLowerCase() === p.color.toLowerCase()

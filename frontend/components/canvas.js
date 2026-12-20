@@ -157,7 +157,7 @@ const Canvas = ({ room, }) => {
   const letterCount = room?.maskedWord ? room.maskedWord.replace(/ /g, '').length : 0
 
   return (
-    <div className='relative flex min-h-screen flex-col bg-blue-800 text-white font-sans'>
+    <div className='relative flex flex-1 flex-col bg-blue-800 text-white font-sans'>
       {(endGamePage || room?.status === 'game_end') && (
         <div className='fixed inset-0 z-50'>
           <EndGame gameEndData={gameEndData || {
@@ -176,7 +176,7 @@ const Canvas = ({ room, }) => {
       )}
 
       {/* Navigation Header */}
-      <header className='flex flex-wrap items-center justify-between gap-3 border-b-2 border-blue-600 bg-blue-800 px-4 py-4 text-white sm:px-8'>
+      <header className='flex flex-wrap items-center justify-between gap-3 border-b-2 border-blue-600 bg-blue-800 px-4 py-3 text-white sm:px-8'>
         <div className='flex items-center gap-3'>
           <span className='rounded-full bg-yellow-400 px-3 py-1 text-sm font-bold text-black shadow'>
             Round {room?.currentRound} / {room?.totalRounds}
@@ -196,7 +196,7 @@ const Canvas = ({ room, }) => {
       </header>
 
       {/* Main Game Grid Layout */}
-      <main className='mx-auto grid w-full max-w-[1600px] flex-1 gap-4 p-4 lg:grid-cols-[220px_minmax(0,1fr)_340px] sm:p-6'>
+      <main className='mx-auto grid w-full max-w-[1600px] flex-1 gap-4 p-3 lg:grid-cols-[220px_minmax(0,1fr)_340px] sm:p-3'>
         {/* Left Column: Player Scoreboard */}
         <div className='flex flex-col gap-3'>
           {/* Mobile Horizontal Player Strip */}

@@ -1,8 +1,7 @@
 'use client'
 import { getSocket } from '@/lib/socket'
 import Image from 'next/image'
-import React from 'react'
-import { useState } from "react";
+import React, { useEffect, useState } from 'react'
 const Lobby = ({ room }) => {
     const socket = getSocket()
     const colors = [
@@ -16,22 +15,36 @@ const Lobby = ({ room }) => {
 
 
     const [copied, setCopied] = useState(false);
+    const [isStarting, setIsStarting] = useState(false);
+    const [isLeaving, setIsLeaving] = useState(false);
 
+    useEffect(() => {
+        const resetPending = () => {
+            setIsStarting(false);
+            setIsLeaving(false);
+        };
+        socket.on('error', resetPending);
+        return () => socket.off('error', resetPending);
+    }, [socket]);
 
     const handleStart = () => {
+        if (isStarting || isLeaving) return;
+        setIsStarting(true);
         socket.emit('start_game', { roomId: room.roomId })
     }
     const handleLeave = () => {
+        if (isLeaving || isStarting) return;
+        setIsLeaving(true);
         socket.emit('leave_room', { roomId: room.roomId })
     }
 
     return (
-        <>
+        <div className="flex flex-1 flex-col">
             <div className="flex items-center justify-between border-b-2 border-blue-600 bg-blue-800 px-4 py-4 text-white sm:px-8">
                 <p className="text-3xl font-bold sm:text-4xl">Sat Draw</p>
                 <p className="rotate-1 rounded-full bg-yellow-400 px-3 py-1 text-xs text-black shadow">lobby doodle party</p>
             </div>
-            <div className='min-h-[calc(100vh-76px)] bg-blue-800 p-4 sm:p-8'>
+            <div className='flex-1 bg-blue-800 p-4 sm:p-6'>
                 <div className='mx-auto flex max-w-6xl flex-col-reverse items-stretch gap-6 lg:flex-row'>
                     <div className="flex min-w-0 flex-1 flex-col gap-3 rounded-3xl border-2 border-blue-600 bg-yellow-400 p-5 text-black shadow-xl">
                         <p className='w-full text-center text-3xl'>Your drawing crew</p>
@@ -74,10 +87,12 @@ const Lobby = ({ room }) => {
                         <div className="flex flex-col gap-3 border-y-2 border-blue-600 bg-blue-700 p-5 sm:flex-row">
                             <button
                                 onClick={handleStart}
-                                disabled={room?.hostId !== socket.id || (room?.players?.length || 0) < 2}
+                                disabled={isStarting || isLeaving || room?.hostId !== socket.id || (room?.players?.length || 0) < 2}
                                 className="flex-1 rounded-xl border-2 border-black bg-green-500 p-4 text-lg text-black shadow-[3px_3px_0_#171717] transition hover:-translate-y-0.5 active:translate-y-0 active:shadow-none disabled:cursor-not-allowed disabled:bg-blue-300 disabled:shadow-none"
                             >
-                                {room?.hostId !== socket.id
+                                {isStarting
+                                    ? 'Starting...'
+                                    : room?.hostId !== socket.id
                                     ? 'waiting for host to start'
                                     : (room?.players?.length || 0) < 2
                                     ? 'Waiting for players (min 2)'
@@ -85,9 +100,10 @@ const Lobby = ({ room }) => {
                             </button>
                             <button
                                 onClick={handleLeave}
-                                className="flex-1 rounded-xl border-2 border-black bg-red-500 py-3 text-lg font-bold text-white shadow-[3px_3px_0_#171717] transition hover:-translate-y-0.5 active:translate-y-0 active:shadow-none"
+                                disabled={isLeaving || isStarting}
+                                className="flex-1 rounded-xl border-2 border-black bg-red-500 py-3 text-lg font-bold text-white shadow-[3px_3px_0_#171717] transition hover:-translate-y-0.5 active:translate-y-0 active:shadow-none disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
                             >
-                                Leave game
+                                {isLeaving ? 'Leaving...' : 'Leave game'}
                             </button>
                         </div>
                         <div className="flex min-h-28 items-center justify-center bg-purple-500 p-5 text-center">
@@ -96,7 +112,7 @@ const Lobby = ({ room }) => {
                     </div>
                 </div>
             </div>
-        </>
+        </div>
     )
 }
 
